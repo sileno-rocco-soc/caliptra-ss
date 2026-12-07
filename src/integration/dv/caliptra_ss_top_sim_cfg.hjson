@@ -1,0 +1,216 @@
+// SPDX-License-Identifier: Apache-2.0
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+// http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+{
+  // Name of the sim cfg - matches the top-level subsystem DUT.
+  name: caliptra_ss_top
+
+  // Top-level DUT name (sv module).
+  dut: caliptra_ss_top
+
+  // Top-level testbench name (sv module).
+  tb: caliptra_ss_top_tb
+
+  // Simulator used for top-level integration.
+  tool: vcs
+
+  // Additional top-level entity (common_sim_cfg.hjson already adds "{tb}").
+  sim_tops: ["ai3c_tests_bench"]
+
+  // Import project-wide common sim cfg file (symlinked into tools/dvsim by flake.nix).
+  import_cfgs: [
+    "{proj_root}/tools/dvsim/common_sim_cfg.hjson",
+  ]
+
+  // Default iterations for all tests.
+  reseed: 1
+
+  // Keep UVM fields empty by default; USB UVM tests can append +UVM_TESTNAME via run_opts.
+  uvm_test: ""
+  uvm_test_seq: ""
+
+  // Repo-local environment variables required by caliptra_ss_top_tb.vf, synopsys_sim.setup,
+  // and tools/scripts/Makefile. Runner-provided commercial VIP/tool vars (VCS_HOME,
+  // UVM_HOME_2020, DESIGNWARE_HOME, DESIGNWARE_HOME_USB, AVERY_*, CALIPTRA_AXI4PC_DIR)
+  // are inherited from the runner container environment.
+  exports: [
+    { CALIPTRA_SS_ROOT: "{proj_root}" },
+    { CALIPTRA_ROOT: "{proj_root}/third_party/caliptra-rtl" },
+    { ADAMSBRIDGE_ROOT: "{proj_root}/third_party/caliptra-rtl/submodules/adams-bridge" },
+    { CALIPTRA_PRIM_ROOT: "{proj_root}/third_party/caliptra-rtl/src/caliptra_prim_generic" },
+    { CALIPTRA_PRIM_MODULE_PREFIX: "caliptra_prim_generic" },
+    { USB_COMPILE_DIR: "{build_dir}" },
+  ]
+
+  // Shared pre-run setup matching src/integration/config/compile.yml sim.pre_exec.
+  // Per-test RISC-V firmware compilation is appended in each test entry's pre_run_cmds.
+  pre_run_cmds: [
+    "cp {proj_root}/third_party/caliptra-rtl/src/ecc/tb/ecc_secp384r1.exe .",
+    "cp {proj_root}/third_party/caliptra-rtl/src/doe/tb/doe_test_gen.py .",
+    "cp {proj_root}/third_party/caliptra-rtl/src/sha256/tb/sha256_wntz_test_gen.py .",
+    "cp {proj_root}/third_party/caliptra-rtl/src/integration/tb/vectors/SHA*.rsp .",
+    "cp {proj_root}/third_party/caliptra-rtl/submodules/adams-bridge/src/abr_top/uvmf/Dilithium_ref/dilithium/ref/test/test_dilithium5 .",
+    "cp {proj_root}/third_party/caliptra-rtl/submodules/adams-bridge/src/abr_top/uvmf/Dilithium_ref/dilithium/ref/test/test_dilithium5_debug .",
+    "cp {proj_root}/third_party/caliptra-rtl/src/mldsa/tb/smoke_test_mldsa_vector.hex .",
+    "mkdir -p ml-kem/tv",
+    "cp {proj_root}/third_party/caliptra-rtl/submodules/adams-bridge/src/abr_top/uvmf/ML_KEM_ref/ml-kem/random_test_ml_kem.py ml-kem/",
+    "cp {proj_root}/third_party/caliptra-rtl/submodules/adams-bridge/src/abr_top/uvmf/ML_KEM_ref/ml-kem/ml_kem.py ml-kem/",
+    "cp {proj_root}/third_party/caliptra-rtl/submodules/adams-bridge/src/abr_top/uvmf/ML_KEM_ref/ml-kem/Module.py ml-kem/",
+    "cp {proj_root}/third_party/caliptra-rtl/submodules/adams-bridge/src/abr_top/uvmf/ML_KEM_ref/ml-kem/utils.py ml-kem/",
+    "cp {proj_root}/src/fuse_ctrl/data/otp-img.2048.vmem .",
+  ]
+
+  post_run_cmds: [
+    "rm -f cm.log",
+  ]
+
+  // List of integration test specifications (start with minimal Phase 2 smoke test).
+  tests: [
+    {
+      name: mcu_hello_world
+      reseed: 1
+      pre_run_cmds: [
+        "make -f {proj_root}/tools/scripts/Makefile PLAYBOOK_RANDOM_SEED={svseed} TESTNAME=mcu_hello_world CALIPTRA_TESTNAME=cptra_hello_world mcu_program.hex cptra_program.hex",
+      ]
+    }
+  ]
+
+  // List of regressions.
+  regressions: [
+    {
+      name: smoke
+      reseed: 1
+      tests: [
+        "mcu_hello_world",
+      ]
+    }
+    {
+      name: nightly
+      en_sim_modes: ["cov"]
+      tests: [
+        "mcu_hello_world",
+      ]
+    }
+  ]
+
+  overrides: [
+    {
+      name: dut_instance
+      value: "{tb}.caliptra_ss_dut"
+    }
+    {
+      // Bypass FuseSoC and consume existing Playbook .vf / .vhdl.vf filelists directly.
+      name: sv_flist_gen_dir
+      value: "{build_dir}"
+    }
+    {
+      name: sv_flist_gen_cmd
+      value: "true"
+    }
+    {
+      name: sv_flist_gen_opts
+      value: []
+    }
+    {
+      name: fusesoc_core_
+      value: ""
+    }
+    {
+      name: sv_flist
+      value: "{proj_root}/src/integration/config/caliptra_ss_top_tb.vf"
+    }
+    {
+      // VCS 3-step mixed-language build (Steps 1 & 2: vhdlan + vlogan) and DPI library compile.
+      name: pre_build_cmds
+      value: [
+        "cp {proj_root}/third_party/usb2/tools/scripts/synopsys_sim.setup {build_dir}/synopsys_sim.setup",
+        "mkdir -p {build_dir}/rtl {build_dir}/work {build_dir}/dpi",
+        "vhdlan -full64 -kdb=common_elab -work rtl -l {build_dir}/vcs_vhdl_compile.log -f {proj_root}/src/integration/config/caliptra_ss_top_tb.vhdl.vf",
+        "vlogan -sverilog -full64 -assert svaext -kdb -incr_vlogan +lint=IA_CHECKFAIL -debug_access+all +define+CLP_ASSERT_ON +define+ABR_ASSERT_ON +define+css_mcu0_RV_ASSERT_ON +define+AVERY_ASSERT_ON +define+AVERY_MONITOR_ON +define+CPTRA_TB_TOP_NAME=caliptra_ss_top_tb +define+CPTRA_TOP_PATH=caliptra_ss_top_tb.caliptra_ss_dut.caliptra_top_dut +define+SVA_RST=caliptra_ss_top_tb.caliptra_ss_dut.cptra_ss_mci_cptra_rst_b_i +define+CALIPTRA_MODE_SUBSYSTEM +define+MCU_RV_BUILD_AXI4 +define+MCU_RV_OPENSOURCE +define+AVERY_VCS +define+AVERY_CLOCK=5 +define+FOUR_OUTSTANDING +define+AVERY_AXI_INTERCONNECT +define+AAXI_MAX_DATA_WIDTH=64 +define+AAXI_MAX_ADDR_WIDTH=64 +define+AAXI_MAX_ID_WIDTH=5 +define+AAXI_SPORT_ID_WIDTH=8 +define+AAXI_MAX_ARUSER_WIDTH=32 +define+AAXI_MAX_AWUSER_WIDTH=32 +define+CALIPTRA_INTERNAL_TRNG -noinherit_timescale=1ps/1ps +define+AAXI_INTC_MASTER_CNT=5 +define+AAXI_INTC_SLAVE_CNT=12 +define+AI3C_LANE_NUM=1 +define+AVERY_SV_TEST_CASE=1 +define+AI3C_TEST_CASE={proj_root}/src/integration/testbench/sv_tests/ai3c/ai3c_test_includes.svh -suppress=SV-LCM-PPWI +define+I3C_BOOT_USING_ENTDAA +define+CALIPTRA_SIMULATION +define+SIMULATION +define+USB_FCOV +define+SVT_USB_MAX_DEVICE_DEBUG_PORT=8 +define+SVT_UVM_TECHNOLOGY +define+UVM_PACKER_MAX_BYTES=24000 +define+UVM_DISABLE_AUTO_ITEM_RECORDING +define+SYNOPSYS_SV +define+SVT_LOADER_UTIL_ENABLE_DWHOME_INCDIRS +define+SVT_VERSION=latest +define+SVT_MPHY_PKG_LOAD -work rtl -l {build_dir}/vcs_sv_compile.log -f {sv_flist}",
+        "gcc -m64 -g -fPIC -finput-charset=UTF-8 -Wall -Wno-unused-variable -Wno-unused-function -DVCS -I{proj_root}/third_party/caliptra-rtl/src/integration/test_suites/libs/jtagdpi -I{proj_root}/third_party/caliptra-rtl/src/integration/test_suites/libs/tcp_server -I$$UVM_HOME_2020/src/dpi -I$$VCS_HOME/linux64/include -c {proj_root}/third_party/caliptra-rtl/src/integration/test_suites/libs/jtagdpi/jtagdpi.c -o {build_dir}/dpi/jtagdpi.o",
+        "gcc -m64 -g -fPIC -finput-charset=UTF-8 -Wall -Wno-unused-variable -Wno-unused-function -DVCS -I{proj_root}/third_party/caliptra-rtl/src/integration/test_suites/libs/jtagdpi -I{proj_root}/third_party/caliptra-rtl/src/integration/test_suites/libs/tcp_server -I$$UVM_HOME_2020/src/dpi -I$$VCS_HOME/linux64/include -c {proj_root}/third_party/caliptra-rtl/src/integration/test_suites/libs/tcp_server/tcp_server.c -o {build_dir}/dpi/tcp_server.o",
+        "g++ -m64 -g -fPIC -finput-charset=UTF-8 -Wall -Wno-unused-variable -Wno-unused-function -DVCS -I{proj_root}/third_party/caliptra-rtl/src/integration/test_suites/libs/jtagdpi -I{proj_root}/third_party/caliptra-rtl/src/integration/test_suites/libs/tcp_server -I$$UVM_HOME_2020/src/dpi -I$$VCS_HOME/linux64/include -c $$UVM_HOME_2020/src/dpi/uvm_dpi.cc -o {build_dir}/dpi/uvm_dpi.o",
+        "g++ -m64 -fPIC -shared {build_dir}/dpi/jtagdpi.o {build_dir}/dpi/tcp_server.o {build_dir}/dpi/uvm_dpi.o -o {build_dir}/dpi/lib_dpi.so",
+      ]
+    }
+    {
+      // VCS 3-step elaboration options (matches src/integration/config/compile.yml & tools/scripts/Makefile).
+      name: build_opts
+      value: [
+        "-full64",
+        "-licqueue",
+        "-kdb",
+        "-lca",
+        "-j8",
+        "-Mdir={build_ex}.csrc",
+        "-o {build_ex}",
+        "-assert enable_hier",
+        "+warn=noIWNF",
+        "+warn=noPCWM-W",
+        "+warn=noTFIPC,noMDVMO",
+        "+warn=noUII-L",
+        "+warn=noLCA_FEATURES_ENABLED",
+        "+warn=noBNA",
+        "-error=ELW_UNBOUND",
+        "-suppress=SIMU-RESOLUTION,DRTZ",
+        "-ignore unique_checks",
+        "-Xcflags='-Wno-error=implicit-function-declaration -Wno-error=int-conversion'",
+        "-LDFLAGS -Wl,--no-as-needed",
+        "$$AVERY_PLI/lib.linux/libtb_vcs64.a",
+        "-P $$AVERY_PLI/tb_vcs64.tab",
+        "{sim_tops}",
+      ]
+    }
+    {
+      // Integration simulation options (matches compile.yml sim opts and DPI library).
+      name: run_opts
+      value: [
+        "-licqueue",
+        "-ucli -do {run_script}",
+        "+ntb_random_seed={svseed}",
+        "-xlrm hier_inst_seed",
+        "-assert nopostproc",
+        "+vpi",
+        "-sv_lib {build_dir}/dpi/lib_dpi",
+        "+vip_verbosity=svt_usb_link_20_device_a_sm:UVM_NONE,svt_usb_link_20_device_b_sm:UVM_NONE,svt_usb_link_20_timer:UVM_NONE",
+      ]
+    }
+    {
+      // Integration testbench pass banner printed by caliptra_ss_top_tb_services.sv.
+      name: run_pass_patterns
+      value: [
+        "^\\* TESTCASE PASSED$",
+      ]
+    }
+    {
+      // Tuned fail patterns: drop UVM_WARNING to avoid benign commercial VIP warnings.
+      name: run_fail_patterns
+      value: [
+        "^UVM_ERROR\\s[^:].*$",
+        "^UVM_FATAL\\s[^:].*$",
+        "^Assert failed: ",
+        "^\\s*Offending '.*'",
+        "\\* TESTCASE FAILED",
+        "CALIPTRA_ASSERT FAILED",
+        "^Error:.*$",
+        "^Error-.*$",
+        "^Fatal:.*$",
+      ]
+    }
+    {
+      // Reuse existing subsystem VCS coverage hierarchy config.
+      name: default_vcs_cov_cfg_file
+      value: "-cm_hier {proj_root}/src/integration/coverage/config/caliptra_ss_top_tb_cm_hier.cfg"
+    }
+  ]
+}

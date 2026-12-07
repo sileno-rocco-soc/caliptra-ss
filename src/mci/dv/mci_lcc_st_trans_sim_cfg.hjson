@@ -42,6 +42,9 @@
   uvm_test: ""
   uvm_test_seq: ""
 
+  // Note: +define+CLP_ASSERT_ON enables RTL SVAs; once compile issues are fixed,
+  // mci_lcc_st_trans_tb.sv stimulus (apply_reset() sequencing / ss_dbg_manuf_enable_i)
+  // must also be updated to pass assertions (or +define+CLP_ASSERT_ON temporarily removed).
   build_opts: [
     "+define+CLP_ASSERT_ON",
     "+incdir+{proj_root}/third_party/caliptra-rtl/src/integration/rtl",
@@ -51,6 +54,10 @@
     "+incdir+{proj_root}/src/mci/rtl",
   ]
 
+  // Note: run_pass_patterns is inherited from common_sim_cfg.hjson
+  // ("^TEST PASSED (UVM_)?CHECKS$"). Once compilation is fixed, mci_lcc_st_trans_tb.sv
+  // must call $display("TEST PASSED CHECKS"); before $finish; (or override
+  // run_pass_patterns in overrides:) for DVSim to report PASS.
   // Catch $fatal and non-UVM assertion failures in addition to common_sim_cfg/vcs fail patterns.
   run_fail_patterns: [
     "^Fatal:.*$",

@@ -9,36 +9,6 @@ on:
 
 jobs:
 
-  dvsim-run:
-    name: DVSIM run
-    runs-on: [sileno-vm]
-
-    steps:
-      - name: Setup repository
-        uses: actions/checkout@v4
-        with:
-          submodules: recursive
-
-      - name: Setup Nix environment
-        run: |
-          nix flake update --override-input caliptra-rtl-src "path:$PWD/third_party/caliptra-rtl"
-          nix develop .#caliptra-dvsim \
-            --override-input caliptra-rtl-src "path:$PWD/third_party/caliptra-rtl" \
-            --quiet \
-            --command true
-
-      - name: Run tests
-        env:
-          ## UPDATE DVSIM COMMAND, like : dvsim src/uart/dv/uart_sim_cfg.hjson -t vcs -i all --cov
-          DVSIM_CMD: dvsim --version
-        run: |
-          nix develop .#caliptra-dvsim \
-            --override-input caliptra-rtl-src "path:$PWD/third_party/caliptra-rtl" \
-            --command bash -c '
-              export PATH=/usr/bin:/bin:$PATH
-              $DVSIM_CMD
-            '
-
   dvsim-mci:
     name: DVSIM (mci)
     runs-on: [sileno-vm]
@@ -58,6 +28,9 @@ jobs:
             --command true
 
       - name: Run MCI tests
+        # Temporary: allow expected compile failure until MCI owners fix pre-existing
+        # issues in mci_lcc_st_trans.sv and mci_lcc_st_trans_tb.sv (TODO: link tracking issue).
+        ## continue-on-error: true
         env:
           DVSIM_CMD: dvsim src/mci/dv/mci_lcc_st_trans_sim_cfg.hjson -t vcs -i nightly --cov
         run: |
@@ -79,4 +52,63 @@ jobs:
             scratch/**/cov_report/**
             scratch/**/*.log
             scratch/**/reports/**
+
+  dvsim-integration:
+    name: DVSIM (integration)
+    runs-on: [sileno-vm]
+
+    steps:
+      - name: Setup repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Nix environment
+        run: |
+          nix flake update --override-input caliptra-rtl-src "path:$PWD/third_party/caliptra-rtl"
+          nix develop .#caliptra-dvsim \
+            --override-input caliptra-rtl-src "path:$PWD/third_party/caliptra-rtl" \
+            --quiet \
+            --command true
+
+      - name: Validate DVSim integration config
+        run: |
+          nix develop .#caliptra-dvsim \
+            --override-input caliptra-rtl-src "path:$PWD/third_party/caliptra-rtl" \
+            --command bash -c '
+              set -euo pipefail
+              export PATH=/usr/bin:/bin:$PATH
+              dvsim src/integration/dv/caliptra_ss_top_sim_cfg.hjson -t vcs --list
+            '
+
+      - name: Run integration tests
+        # Allow compile/sim failure during Phase 2 bring-up while commercial VIPs,
+        # UVM_HOME_2020, and riscv64-unknown-elf-gcc are being provisioned on runners.
+        ## continue-on-error: true
+        env:
+          DVSIM_CMD: dvsim src/integration/dv/caliptra_ss_top_sim_cfg.hjson -t vcs -i smoke
+        run: |
+          nix develop .#caliptra-dvsim \
+            --override-input caliptra-rtl-src "path:$PWD/third_party/caliptra-rtl" \
+            --command bash -c '
+              set -euo pipefail
+              export PATH=/usr/bin:/bin:$PATH
+              export UVM_HOME_2020="${UVM_HOME_2020:-$VCS_HOME/etc/uvm-ieee-2020-2.0}"
+              export DESIGNWARE_HOME="${DESIGNWARE_HOME:-$EDA_TOOLS_ROOT/synopsys/vc_vip/2023-09}"
+              export DESIGNWARE_HOME_USB="${DESIGNWARE_HOME_USB:-$EDA_TOOLS_ROOT/synopsys/vc_vip/2023-09}"
+              $DVSIM_CMD --scratch-root "$PWD/scratch"
+            '
+
+      - name: Upload DVSim integration logs and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dvsim-integration-smoke-reports
+          if-no-files-found: ignore
+          path: |
+            scratch/**/cov_report/**
+            scratch/**/*.log
+            scratch/**/reports/**
+            scratch/**/*.html
+            scratch/**/*.md
 
