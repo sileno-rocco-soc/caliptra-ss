@@ -15,9 +15,47 @@ filesets:
       # - lowrisc:ip:rom_ctrl_pkg, lowrisc:ip:lc_ctrl_pkg
       # - lowrisc:prim:all, esc, lc_sync, lc_sender, sparse_fsm, clock_buf, measure, secded, subreg
     files:
+      - ../../../third_party/caliptra-rtl/src/libs/rtl/caliptra_sva.svh: {is_include_file: true}
+      - ../../../third_party/caliptra-rtl/src/integration/rtl/config_defines.svh: {is_include_file: true}
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_assert.sv: {is_include_file: true}
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_assert_standard_macros.svh: {is_include_file: true}
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_assert_sec_cm.svh: {is_include_file: true}
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_flop_macros.sv: {is_include_file: true}
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_module_name_macros.svh: {is_include_file: true}
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_util_pkg.sv
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_alert_pkg.sv
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_pkg.sv
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_mubi_pkg.sv
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_secded_pkg.sv
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_subreg_pkg.sv
       - ../../lc_ctrl/rtl/top_pkg.sv
       - ../../lc_ctrl/rtl/alert_handler_reg_pkg.sv
       - ../../tlul/rtl/tlul_pkg.sv
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_alert_sender.sv
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_sec_anchor_buf.sv
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_sec_anchor_flop.sv
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_diff_decode.sv
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_flop.sv
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_flop_2sync.sv
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_cdc_rand_delay.sv
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_secded_inv_39_32_enc.sv
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_secded_inv_64_57_enc.sv
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_secded_inv_64_57_dec.sv
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_secded_inv_39_32_dec.sv
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_subreg.sv
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_subreg_ext.sv
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_subreg_arb.sv
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_reg_we_check.sv
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_packer_fifo.sv
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_fifo_sync.sv
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_fifo_sync_cnt.sv
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_flop_en.sv
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_buf.sv
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_onehot_check.sv
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim/rtl/caliptra_prim_intr_hw.sv
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim_generic/rtl/caliptra_prim_generic_buf.sv
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim_generic/rtl/caliptra_prim_generic_flop.sv
+      - ../../../third_party/caliptra-rtl/src/caliptra_prim_generic/rtl/caliptra_prim_generic_flop_en.sv
       - ../rtl/pwrmgr_reg_pkg.sv
       - ../rtl/pwrmgr_pkg.sv
       # Missing generated RTL: ../rtl/pwrmgr_reg_top.sv

@@ -51,6 +51,7 @@
     "+incdir+{proj_root}/third_party/caliptra-rtl/src/caliptra_prim/rtl",
     "+incdir+{proj_root}/third_party/caliptra-rtl/src/caliptra_prim_generic/rtl",
     "+incdir+{proj_root}/third_party/caliptra-rtl/src/libs/rtl",
+    "+incdir+{proj_root}/third_party/caliptra-rtl/src/integration/rtl",
     "+incdir+{proj_root}/src/tlul/rtl",
     "+incdir+{proj_root}/src/tlul/generic_dv/tb",
     "+incdir+{proj_root}/src/tlul/generic_dv/env",
