@@ -7,14 +7,81 @@ description: "PWRMGR DV sim target"
 filesets:
   files_rtl:
     depend:
-      - lowrisc:ip_interfaces:pwrmgr
+      - lowrisc:prim:assert:0.1
+      - lowrisc:prim:mubi_pkg:0.1
+      - lowrisc:prim:util:0.1
+      # Missing OpenTitan RTL/prim cores not vendored in caliptra-ss:
+      # - lowrisc:ip_interfaces:pwrmgr (only pwrmgr.core.tpl exists)
+      # - lowrisc:ip:rom_ctrl_pkg, lowrisc:ip:lc_ctrl_pkg
+      # - lowrisc:prim:all, esc, lc_sync, lc_sender, sparse_fsm, clock_buf, measure, secded, subreg
+    files:
+      - ../../lc_ctrl/rtl/top_pkg.sv
+      - ../../lc_ctrl/rtl/alert_handler_reg_pkg.sv
+      - ../../tlul/rtl/tlul_pkg.sv
+      - ../rtl/pwrmgr_reg_pkg.sv
+      - ../rtl/pwrmgr_pkg.sv
+      # Missing generated RTL: ../rtl/pwrmgr_reg_top.sv
+      - ../rtl/pwrmgr_cdc_pulse.sv
+      - ../rtl/pwrmgr_cdc.sv
+      - ../rtl/pwrmgr_slow_fsm.sv
+      - ../rtl/pwrmgr_fsm.sv
+      - ../rtl/pwrmgr_wake_info.sv
+      - ../rtl/pwrmgr.sv
+    file_type: systemVerilogSource
+
   files_dv:
     depend:
-      - lowrisc:dv:pwrmgr_test
-      - lowrisc:dv:pwrmgr_sva
+      - lowrisc:dv:dv_lib
+      - lowrisc:dv:dv_base_reg
+      - lowrisc:dv:csr_utils
+      - lowrisc:dv:common_ifs
+      - lowrisc:dv:pins_if
+      - lowrisc:dv:dv_utils
+      # Missing OpenTitan DV cores/generators not vendored in caliptra-ss:
+      # - lowrisc:dv:cip_lib
+      # - lowrisc:dv:tl_agent
+      # - lowrisc:dv:alert_esc_agent
+      # - lowrisc:dv:ralgen (generates pwrmgr_ral_pkg)
+      # - lowrisc:fpv:csr_assert_gen (generates pwrmgr_csr_assert_fpv)
+      # - lowrisc:dv:clkmgr_pwrmgr_sva_if
+      # - lowrisc:dv:sec_cm_prim_count, sec_cm_prim_sparse_fsm_flop, sec_cm_prim_onehot_check
     files:
-      - tb.sv
+      - env/pwrmgr_if.sv
+      - env/pwrmgr_env_pkg.sv
+      - env/pwrmgr_env_cfg.sv: {is_include_file: true}
+      - env/pwrmgr_env_cov.sv: {is_include_file: true}
+      - env/pwrmgr_virtual_sequencer.sv: {is_include_file: true}
+      - env/pwrmgr_scoreboard.sv: {is_include_file: true}
+      - env/pwrmgr_env.sv: {is_include_file: true}
+      - env/seq_lib/pwrmgr_vseq_list.sv: {is_include_file: true}
+      - env/seq_lib/pwrmgr_base_vseq.sv: {is_include_file: true}
+      - env/seq_lib/pwrmgr_aborted_low_power_vseq.sv: {is_include_file: true}
+      - env/seq_lib/pwrmgr_common_vseq.sv: {is_include_file: true}
+      - env/seq_lib/pwrmgr_lowpower_wakeup_race_vseq.sv: {is_include_file: true}
+      - env/seq_lib/pwrmgr_reset_vseq.sv: {is_include_file: true}
+      - env/seq_lib/pwrmgr_smoke_vseq.sv: {is_include_file: true}
+      - env/seq_lib/pwrmgr_stress_all_vseq.sv: {is_include_file: true}
+      # Missing generated sequence: env/seq_lib/pwrmgr_wakeup_reset_vseq.sv (only .sv.tpl exists)
+      - env/seq_lib/pwrmgr_wakeup_vseq.sv: {is_include_file: true}
+      - env/seq_lib/pwrmgr_repeat_wakeup_reset_vseq.sv: {is_include_file: true}
+      - env/seq_lib/pwrmgr_sw_reset_vseq.sv: {is_include_file: true}
+      - env/seq_lib/pwrmgr_esc_clk_rst_malfunc_vseq.sv: {is_include_file: true}
+      - env/seq_lib/pwrmgr_sec_cm_ctrl_config_regwen_vseq.sv: {is_include_file: true}
+      - env/seq_lib/pwrmgr_global_esc_vseq.sv: {is_include_file: true}
+      - env/seq_lib/pwrmgr_escalation_timeout_vseq.sv: {is_include_file: true}
+      - env/seq_lib/pwrmgr_glitch_vseq.sv: {is_include_file: true}
+      - env/seq_lib/pwrmgr_disable_rom_integrity_check_vseq.sv: {is_include_file: true}
+      - env/seq_lib/pwrmgr_reset_invalid_vseq.sv: {is_include_file: true}
+      - env/seq_lib/pwrmgr_lowpower_invalid_vseq.sv: {is_include_file: true}
+      - tests/pwrmgr_test_pkg.sv
+      - tests/pwrmgr_base_test.sv: {is_include_file: true}
+      - sva/pwrmgr_rstmgr_sva_if.sv
+      - sva/pwrmgr_clock_enables_sva_if.sv
+      - sva/pwrmgr_rstreqs_sva_if.sv
+      - sva/pwrmgr_sec_cm_checker_assert.sv
+      - sva/pwrmgr_bind.sv
       - cov/pwrmgr_cov_bind.sv
+      - tb.sv
     file_type: systemVerilogSource
 
 targets:

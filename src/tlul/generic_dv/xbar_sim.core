@@ -1,0 +1,90 @@
+CAPI=2:
+# Copyright lowRISC contributors (OpenTitan project).
+# Licensed under the Apache License, Version 2.0, see LICENSE for details.
+# SPDX-License-Identifier: Apache-2.0
+name: "lowrisc:dv:xbar_sim:0.1"
+description: "TL-UL generic XBAR DV simulation target"
+
+filesets:
+  files_rtl:
+    depend:
+      - lowrisc:prim:assert:0.1
+      - lowrisc:prim:mubi_pkg:0.1
+      - lowrisc:prim:util:0.1
+      # Missing OpenTitan RTL/prim cores not vendored in caliptra-ss:
+      # - lowrisc:prim:secded, fifo, all
+      # - topgen-generated xbar RTL (e.g. xbar_main.sv / xbar_peri.sv)
+    files:
+      - ../../lc_ctrl/rtl/top_pkg.sv
+      - ../rtl/tlul_pkg.sv
+      - ../rtl/tlul_err.sv
+      - ../rtl/tlul_err_resp.sv
+      - ../rtl/tlul_cmd_intg_chk.sv
+      - ../rtl/tlul_cmd_intg_gen.sv
+      - ../rtl/tlul_data_integ_dec.sv
+      - ../rtl/tlul_data_integ_enc.sv
+      - ../rtl/tlul_rsp_intg_chk.sv
+      - ../rtl/tlul_rsp_intg_gen.sv
+      - ../rtl/tlul_fifo_sync.sv
+      - ../rtl/tlul_fifo_async.sv
+      - ../rtl/tlul_lc_gate.sv
+      - ../rtl/tlul_socket_1n.sv
+      - ../rtl/tlul_socket_m1.sv
+      - ../rtl/tlul_adapter_host.sv
+      - ../rtl/tlul_adapter_reg.sv
+      - ../rtl/tlul_adapter_sram.sv
+      - ../rtl/tlul_sram_byte.sv
+      - ../rtl/sram2tlul.sv
+      - ../rtl/tlul_assert.sv
+      - ../rtl/tlul_assert_multiple.sv
+    file_type: systemVerilogSource
+
+  files_dv:
+    depend:
+      - lowrisc:dv:dv_lib
+      - lowrisc:dv:common_ifs
+      - lowrisc:dv:pins_if
+      - lowrisc:dv:dv_utils
+      # Missing OpenTitan DV cores not vendored in caliptra-ss:
+      # - lowrisc:dv:cip_lib
+      # - lowrisc:dv:tl_agent
+      # - lowrisc:dv:scoreboard
+      # Missing topgen-generated xbar DV files (included by env/tb):
+      # - xbar_env_pkg__params.sv
+      # - tb__xbar_connect.sv
+      # - {dut}_bind.sv
+    files:
+      - tb/xbar_macros.svh: {is_include_file: true}
+      - env/xbar_env_pkg.sv
+      - env/xbar_env_cfg.sv: {is_include_file: true}
+      - env/xbar_env_cov.sv: {is_include_file: true}
+      - env/xbar_virtual_sequencer.sv: {is_include_file: true}
+      - env/xbar_scoreboard.sv: {is_include_file: true}
+      - env/xbar_env.sv: {is_include_file: true}
+      - env/seq_lib/xbar_vseq_list.sv: {is_include_file: true}
+      - env/seq_lib/xbar_seq_err_item.sv: {is_include_file: true}
+      - env/seq_lib/xbar_tl_host_seq.sv: {is_include_file: true}
+      - env/seq_lib/xbar_base_vseq.sv: {is_include_file: true}
+      - env/seq_lib/xbar_smoke_vseq.sv: {is_include_file: true}
+      - env/seq_lib/xbar_random_vseq.sv: {is_include_file: true}
+      - env/seq_lib/xbar_access_same_device_vseq.sv: {is_include_file: true}
+      - env/seq_lib/xbar_same_source_vseq.sv: {is_include_file: true}
+      - env/seq_lib/xbar_unmapped_addr_vseq.sv: {is_include_file: true}
+      - env/seq_lib/xbar_stress_all_vseq.sv: {is_include_file: true}
+      - env/seq_lib/xbar_stress_all_with_rand_reset_vseq.sv: {is_include_file: true}
+      - tests/xbar_test_pkg.sv
+      - tests/xbar_base_test.sv: {is_include_file: true}
+      - tests/xbar_error_test.sv: {is_include_file: true}
+      - tb/tb.sv
+    file_type: systemVerilogSource
+
+targets:
+  sim: &sim_target
+    toplevel: tb
+    filesets:
+      - files_rtl
+      - files_dv
+    default_tool: vcs
+
+  lint:
+    <<: *sim_target
