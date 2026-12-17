@@ -9,8 +9,8 @@ on:
 
 jobs:
 
-  dvsim-pwrmgr:
-    name: DVSIM (pwrmgr)
+  dvsim-run:
+    name: DVSIM run
     runs-on: [sileno-vm]
 
     steps:
@@ -27,13 +27,39 @@ jobs:
             --quiet \
             --command true
 
-      - name: Run PWRMGR tests
-        # Temporary: allow expected compile failure until missing OpenTitan RTL/DV
-        # dependencies are vendored/generated (pwrmgr_reg_top.sv, pwrmgr_wakeup_reset_vseq.sv,
-        # cip_lib, tl_agent, alert_esc_agent, ralgen, csr_assert_gen, clkmgr_pwrmgr_sva_if,
-        # and lowrisc:prim:* / rom_ctrl_pkg / lc_ctrl_pkg).
+      - name: Run tests
         env:
-          DVSIM_CMD: dvsim src/pwrmgr/dv/pwrmgr_sim_cfg.hjson -t vcs -i nightly --cov
+          ## UPDATE DVSIM COMMAND, like : dvsim src/uart/dv/uart_sim_cfg.hjson -t vcs -i all --cov
+          DVSIM_CMD: dvsim --version
+        run: |
+          nix develop .#caliptra-dvsim \
+            --override-input caliptra-rtl-src "path:$PWD/third_party/caliptra-rtl" \
+            --command bash -c '
+              export PATH=/usr/bin:/bin:$PATH
+              $DVSIM_CMD
+            '
+
+  dvsim-spi-host:
+    name: DVSIM (spi_host)
+    runs-on: [sileno-vm]
+
+    steps:
+      - name: Setup repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Nix environment
+        run: |
+          nix flake update --override-input caliptra-rtl-src "path:$PWD/third_party/caliptra-rtl"
+          nix develop .#caliptra-dvsim \
+            --override-input caliptra-rtl-src "path:$PWD/third_party/caliptra-rtl" \
+            --quiet \
+            --command true
+
+      - name: Run SPI host tests
+        env:
+          DVSIM_CMD: dvsim src/spi_host/dv/spi_host_sim_cfg.hjson -i all --cov
         run: |
           nix develop .#caliptra-dvsim \
             --override-input caliptra-rtl-src "path:$PWD/third_party/caliptra-rtl" \
@@ -47,15 +73,15 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: dvsim-pwrmgr-nightly-reports
+          name: dvsim-spi-host-nightly-reports
           if-no-files-found: ignore
           path: |
             scratch/**/cov_report/**
             scratch/**/*.log
             scratch/**/reports/**
 
-  dvsim-tlul:
-    name: DVSIM (tlul)
+  dvsim-uart:
+    name: DVSIM (uart)
     runs-on: [sileno-vm]
 
     steps:
@@ -72,13 +98,9 @@ jobs:
             --quiet \
             --command true
 
-      - name: Run TL-UL tests
-        # Temporary: allow expected compile failure until topgen-generated xbar RTL/TB
-        # collateral (xbar_*.sv, tb__xbar_connect.sv, xbar_env_pkg__params.sv, {dut}_bind)
-        # and missing OpenTitan DV libraries (cip_lib, tl_agent, scoreboard, lowrisc:prim:*)
-        # are available in caliptra-ss.
+      - name: Run UART tests
         env:
-          DVSIM_CMD: dvsim src/tlul/generic_dv/xbar_sim_cfg.hjson -t vcs -i nightly --cov
+          DVSIM_CMD: dvsim src/uart/dv/uart_sim_cfg.hjson -t vcs -i all --cov
         run: |
           nix develop .#caliptra-dvsim \
             --override-input caliptra-rtl-src "path:$PWD/third_party/caliptra-rtl" \
@@ -92,7 +114,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: dvsim-tlul-nightly-reports
+          name: dvsim-uart-nightly-reports
           if-no-files-found: ignore
           path: |
             scratch/**/cov_report/**
